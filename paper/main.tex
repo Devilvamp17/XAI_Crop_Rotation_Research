@@ -1,0 +1,532 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+% The preceding line is only needed to identify funding in the first footnote. If that is unneeded, please comment it out.
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithmic}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{subfigure}
+\usepackage{url}
+\usepackage{float}
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+    T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
+\begin{document}
+
+\title{AgroBot: A Crop Recommendation framework powered by RAG and XAI\\
+% {\footnotesize \textsuperscript{*}Note: Sub-titles are not captured in Xplore and
+% should not be used}
+% \thanks{Identify applicable funding agency here. If none, delete this}
+}
+
+\author{
+\IEEEauthorblockN{Arnav Goyal}
+\IEEEauthorblockA{
+\textit{Department of Computer Engineering} \\
+\textit{Thapar Institute of Engineering}\\ 
+\textit{and Technology, Patiala} \\
+Punjab, India \\
+agoyal11\_be23@thapar.edu
+}
+\and
+\IEEEauthorblockN{Dr. Ravneet Kaur}
+\IEEEauthorblockA{
+\textit{Department of Computer Engineering} \\
+\textit{Thapar Institute of Engineering}\\ 
+\textit{and Technology, Patiala} \\
+Punjab, India \\
+ravneet@thapar.edu
+}
+\and
+\IEEEauthorblockN{Dr. Harcharan Jit Singh}
+\IEEEauthorblockA{
+\textit{Department of Computer Engineering} \\
+\textit{Thapar Institute of Engineering}\\ 
+\textit{and Technology, Patiala} \\
+Punjab, India \\
+harcharan@thapar.edu
+}
+}
+% \and
+% \IEEEauthorblockN{4\textsuperscript{th} Given Name Surname}
+% \IEEEauthorblockA{\textit{dept. name of organization (of Aff.)} \\
+% \textit{name of organization (of Aff.)}\\
+% City, Country \\
+% email address or ORCID}
+% \and
+% \IEEEauthorblockN{5\textsuperscript{th} Given Name Surname}
+% \IEEEauthorblockA{\textit{dept. name of organization (of Aff.)} \\
+% \textit{name of organization (of Aff.)}\\
+% City, Country \\
+% email address or ORCID}
+% \and
+% \IEEEauthorblockN{6\textsuperscript{th} Given Name Surname}
+% \IEEEauthorblockA{\textit{dept. name of organization (of Aff.)} \\
+% \textit{name of organization (of Aff.)}\\
+% City, Country \\
+% email address or ORCID}
+
+
+\maketitle
+
+\begin{abstract}
+A core aspect of AI-driven crop recommendation is to provide not only accurate predictions but also explainable decision support. This research presents AgroBot, an innovative crop recommendation framework leveraging multi-model learning, Retrieval Augmented Generation (RAG) for re-ranking, and Explainable AI (XAI) techniques for explainability. AgroBot consists of two stages. The first stage utilizes multiple machine learning models to generate probabilistic crop recommendations. While the second stage utilizes publicly available data sources to perform re-ranking based on region and climatic conditions. Both stages are infused with XAI techniques to enable explainable decision support.
+Experimental results demonstrate that the proposed framework offers a robust approach for intelligent agricultural decision support. The combination of data-driven models with RAG and XAI systems provides both semantic understanding and factual grounding, making AgroBot suitable for real-world deployment.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Crop Recommendation,
+Retrieval-Augmented Generation (RAG),
+Explainable AI (XAI),
+SHAP,
+LIME,
+\end{IEEEkeywords}
+
+\section{Introduction}
+ Artificial intelligence has evolved from traditional rule-based systems to agentic systems. This change has revolutionized multiple sectors, such as healthcare, finance, transportation, and agriculture. In the agricultural domain, data-driven models have shown strong performance in tasks like crop selection, soil analysis, crop rotation, yield prediction, etc \cite{singhal2025review}. However, to deploy these data-driven models in the modern-world, accurate predictions alone are not enough. This is due to the "black-box problem", i.e. is lack of transparency in how the model generate predictions. To solve this problem, we propose AgroBot, a crop recommendation framework integrated with Explainable techniques (XAI) for farmers, agronomists, and policy-makers.
+
+Previous studies have explored Retrieval-Augmented Generation (RAG) frameworks to improve transparency. Frameworks such as \cite{borgeaud2022retro},\cite{izacard2023atlas}, and \cite{asai2024selfrag} demonstrate that RAG based methods improve accuracy by reducing hallucination and giving insight in model's thought process. While these studies establish RAG as a powerful tool, they primarily focus on integrating RAG for open-ended reasoning. Furthermore, existing frameworks lack reproducibility, as model predictions, prompts, and responses are not fully archived with complete metadata, making auditing difficult.
+
+To address these limitations, we propose a framework that integrates predictive modeling, deterministic retrieval-augmented re-ranking, explainable AI (XAI), and reproducible system design within a unified two-level decision architecture. AgroBot consists of (i) a predictive modeling layer and (ii) a decision orchestration layer. The predictive layer employs multiple machine learning classifiers to generate probabilistic crop recommendations and provides local interpretability through XAI tools such as SHAP and LIME. The decision orchestration layer retrieves agronomic memory from a data corpus built from publicly available district and state level agro-climatic zone data and seasonal advisories sourced from official ICAR publications, the Open Government Data (OGD) portal \cite{icar_official, ogd_india}, and Vikaspedia \cite{vikaspedia}. It then applies a deterministic re-ranking mechanism that adjusts model outputs using structured suitability scores and domain-specific risk indicators.
+
+Compared to prior architectures, this framework unifies predictive modeling, retrieval based generation, and reproducibility within a structured pipeline. AgroBot makes decisions based on crop suitability data directly, rather than relying solely on feature-level explanations. The XAI reports and retrieved data can further act as references for experts to review predictions for critical decisions.
+\subsection*{Main Contributions}
+\begin{itemize}
+
+\item AgroBot: A two-layer decision making framework integrating data-driven and retrieval-based modeling.
+
+\item Integration of XAI techniques such as SHAP and LIME to increase transparency in the decision making process.
+
+\item Construction of a curated RAG-based agronomic corpus from ICAR, OGD, and Vikaspedia \cite{icar_official, ogd_india,vikaspedia}resources, enabling structured agro-climatic grounding.
+
+\item A deterministic RAG based re-ranking and confidence formulation layer, which incorporates suitability signals and contextual indicators into decision-level probability adjustment.
+
+\item A reproducibility framework with archival traceability of predictions, retrieval evidence, and evaluation artifacts for agricultural decision support.
+\end{itemize}
+\section{Related Work}
+
+\subsection{Explainable AI in Agricultural Decision Systems}
+In recent years, significant research efforts have been directed toward enhancing transparency in AI-driven decision systems. Reference \cite{turgut2024agroxai} proposed AgroXAI, an edge-computing crop recommendation system integrating XAI to provide interpretable, region-specific crop suggestions \cite{turgut2024agroxai}. Similarly, \cite{xai_crop} incorporated LIME-based explanations into tree-based crop selection models, while \cite{shastri2025} applied gradient boosting with SHAP-based interpretation for crop prediction, achieving strong predictive performance with improved feature-level explainability. Reference \cite{akkem2024smart} compared XAI explanations in smart farming contexts, and \cite{pai2023review} provided a systematic review of XAI methods in agriculture, both highlighting improved interpretability but noting limited integration with structured agronomic knowledge and domain-specific decision constraints.
+
+Although these frameworks are focused on increasing interpretability, they primarily rely on post-hoc analysis without integrating agronomic suitability directly into decision logic.
+
+\subsection{Agentic and Iterative AI Architectures}
+%humanize
+To improve prediction quality, recent studies have shifted toward agentic systems that emphasize iterative refinement. Reference \cite{yao2023react} integrated reasoning and retrieval actions in multi-step workflows to improve grounded decision-making. Reference \cite{autogen2023} introduced multi-agent coordination frameworks, enabling collaborative reasoning across modular components. Reference \cite{asai2024selfrag} incorporated self-reflection mechanisms to refine retrieval-conditioned generation. Reference \cite{causalagentic2025} frameworks further explore structured reasoning and causal inference within AI systems to enhance robustness and interpretability. These architectures demonstrate the value of explicitly separating reasoning, retrieval, and action components.
+
+However, most agentic systems remain oriented toward generative tasks and do not explicitly combine structured predictive modeling with deterministic domain-grounded confidence computation in agricultural settings.
+
+\subsection{Retrieval-Augmented and Knowledge-Grounded Agricultural Systems}
+
+Retrieval-Augmented Generation (RAG) frameworks such as \cite{borgeaud2022retro, izacard2023atlas} demonstrate that external document retrieval improves factual grounding in language models. In agricultural contexts, systems such as \cite{krishok2025} apply RAG to provide context-aware advisory services for farmers. Reference \cite{crosslingual2026} approaches further extend agricultural advisories to low-resource languages. Reference \cite{semrag2025} enhances semantic retrieval precision for agricultural question answering. These systems improve contextual relevance and reduce hallucinations in advisory outputs.
+
+Although RAG systems improve contextual grounding in agricultural advisory applications, they primarily focus on enhancing textual explanations rather than influencing how predictions are computed. Retrieved documents typically serve as supporting evidence and are rarely incorporated into probability calibration or confidence estimation. As a result, the relationship between statistical modeling, agronomic knowledge, and uncertainty quantification often remains loosely defined.
+
+In contrast, our framework integrates retrieval-grounded agronomic evidence directly into the predictive decision process. Instead of using retrieval as a post-hoc explanatory layer, suitability signals are embedded within confidence computation, enabling domain knowledge to measurably adjust predictive outcomes. By combining multi-model learning, XAI, retrieved agronomic memory, and structured confidence reformulation within a pipeline, the proposed approach bridges predictive performance with contextual grounding and traceable decision support.
+
+
+\section{METHODOLOGY}
+In this paper we propose AgroBot, a two-stage explainable crop recommendation framework as illustrated in fig \ref{fig:two_stage_system_architecture}, which integrates supervised predictive modeling and explainability, structured agronomic knowledge, and calibrated confidence estimation within a unified decision architecture. The proposed system is designed to bridge statistical prediction with domain-grounded reasoning and is organized into two principal stages: (i) a predictive modeling layer and (ii) a decision orchestration layer.
+
+\subsection{Predictive Modeling stage}
+The first stage consists of supervised crop classification based on soil and environmental attributes $\mathbf{x} = [N, P, K, T, H, pH]$. The proposed system integrates multiple machine learning models—Logistic Regression, Random Forest, and XGBoost—to estimate class probabilities:
+\begin{equation}
+P_m(y \mid \mathbf{x}), \quad m \in \{\mathrm{LR}, \mathrm{RF}, \mathrm{XGB}\}
+\label{eq:model_probs}
+\end{equation}
+The predictive layer combines Logistic Regression \cite{bishop2006pattern}, Random Forest \cite{breiman2001random}, and XGBoost \cite{chen2016xgboost} to capture both the linear and non-linear decision boundaries. Using multiple models enables the framework to generalize the prediction while reducing reliance on a single hypothesis space. The resulting probability estimates serve as the foundational input for the decision orchestration stage.
+Models are trained using stratified splits to preserve class balance. Each model is paired with XAI components(SHAP and LIME) to interpret predictions.
+
+SHAP quantifies the marginal contribution of each feature to the prediction and is computed as:
+\begin{equation}
+\phi_i =
+\sum_{S \subseteq F \setminus \{i\}}
+\frac{|S|!(|F|-|S|-1)!}{|F|!}
+\left[f(S \cup \{i\}) - f(S)\right]
+\label{eq:shapley}
+\end{equation}
+LIME provides instance-level explanations by locally approximating the model with a linear surrogate. Thus, enabling quantitative fidelity assessment.
+\begin{equation}
+g(z) = w^{T}z
+\label{eq:lime_surrogate}
+\end{equation}
+the linear surrogate is optimized via:
+\begin{equation}
+\mathcal{L}(f, g, \pi_x) + \Omega(g)
+\label{eq:lime_objective}
+\end{equation}
+This stage outputs probabilistic predictions, ranked crop candidates, and explanation vectors that are subsequently used in the knowledge-grounded re-ranking stage.
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{xai_diagrams/architecture-1.png}
+\caption{Two stage architecture diagram of the proposed framework}
+\label{fig:two_stage_system_architecture}
+\end{figure}
+
+\subsection{Decision orchestration layer}
+The second stage incorporates structured agronomic knowledge to refine predictive outputs. For this layer, a curated corpus $\mathcal{K}$ is constructed from publicly available ICAR publications, Open Government Data (OGD) resources, and Vikaspedia entries\cite{icar_official, ogd_india,vikaspedia}. Each document contains fields including ZONE\_ID, STATE, DISTRICT, SEASON, CROP, SUITABILITY, RISK, SOIL, CLIMATE, source metadata, and supporting evidence. Each document represents one complete agronomic record and serves as the atomic retrieval unit.
+Given a predicted crop candidate $y_k$, a retrieval function extracts relevant 
+entries from $\mathcal{K}$ using a configurable sparse retrieval module. Prior to retrieval, queries are constructed from the predicted crop, geographic location, and cultivation season. Query terms are then normalized to improve lexical matching across the structured corpus.
+
+\paragraph{Sparse Retrieval Module}
+
+% For a query $q$ derived from input features and predicted crop $y_k$, 
+% multiple vectorizers are constructed over distinct structured fields 
+% of the corpus $\mathcal{K}$, including location metadata, crop–season 
+% descriptors, risk/suitability annotations, and advisory body text.
+We have adopted the sparse lexical retrieval module because the data corpus consists of structured domain-specific fields. Thus, allowing the framework to deliver deterministic, interpretable, and reproducible retrieval without requiring dense vector representations.
+For a query $q$ constructed from the predicted crop $y_k$, geographic location, and cultivation season, retrieval is performed over the data corpus using configurable sparse retrievers. Multiple vectorizers are constructed over distinct fields of the corpus $\mathcal{K}$, including location metadata, crop-season descriptors, risk and suitability annotations, and advisory body text.
+
+Let $\mathcal{F} = \{f_1, f_2, \dots, f_m\}$ denote the set of structured fields. 
+Each field $f_i$ has an independently trained TF-IDF representation 
+$\phi_{f_i}(\cdot)$. 
+For a document $d$, the similarity score under each field-specific retriever is computed using cosine similarity:
+\begin{equation}
+s_{f_i}(d,q) =
+\frac{
+\phi_{f_i}(d)^{\top}\phi_{f_i}(q)
+}{
+\|\phi_{f_i}(d)\|\,\|\phi_{f_i}(q)\|
+}
+\label{eq:feature_similarity}
+\end{equation}
+The final ensemble retrieval score is obtained by aggregating 
+field-specific similarity signals:
+\begin{equation}
+\operatorname{Score}(d,q) =
+\frac{1}{m}
+\sum_{i=1}^{m} s_{f_i}(d,q)
+\label{eq:overall_similarity}
+\end{equation}
+% %change here
+% Field-aware retrieval emphasizes agronomic relevance by independently matching structured location, crop-season, risk/suitability, and advisory fields before aggregating their similarity scores into a unified retrieval score.
+
+This ensemble formulation combines multiple sparse similarity perspectives, 
+allowing structured agronomic attributes and textual advisory content to 
+contribute jointly to document ranking without imposing manually 
+engineered field weights.
+
+\paragraph{Suitability Scoring}
+Instead of treating retrieved documents as unstructured text, AgroBot computes a suitability score. This score penalizes the predictions which are not aligned to the agronomic guidelines and is computed as:
+\begin{equation}
+S(y_k) = f\bigl(B(y_k), R(y_k), M(y_k)\bigr)
+\label{eq:final_score}
+\end{equation}
+where: $B(y_k)$ is the base suitability score derived from the \texttt{SUITABILITY} field, $R(y_k)$ represents penalties derived from detected agronomic risks, $M(y_k)$ denotes geographic match quality (district, state, or unknown).
+
+The implemented suitability score is:
+\begin{equation}
+S(y_k) =
+\operatorname{clip}\Bigl(
+\bigl(B(y_k) + R(y_k)\bigr) \cdot M(y_k),
+0, 1
+\Bigr)
+\label{eq:score_clipping}
+\end{equation}
+where $\text{clip}(\cdot)$ ensures the score remains in $[0,1]$.
+
+
+\subsection{Confidence Reformulation}
+
+To integrate statistical prediction with domain evidence, the final crop confidence 
+score is reformulated as:
+\begin{equation}
+C(y \mid \mathbf{x}, \mathcal{K}) =
+P_{\mathrm{model}}(y \mid \mathbf{x})
+\left(S(y) + \epsilon\right)
+D_q D_m,
+\quad y \in \mathcal{Y}_3
+\label{eq:confidence_score}
+\end{equation}
+where $P_{\text{model}}(y \mid \mathbf{x})$ is the base model probability, $S(y)$ is the suitability score, $\epsilon$ is a smoothing constant, $D_q$ is a data quality factor, and $D_m$ is an inter-model disagreement factor. The Top-3 candidates $\mathcal{Y}_3$ are re-ranked using $C(y \mid \mathbf{x}, \mathcal{K})$, and the maximum adjusted score is reported as the final confidence.
+The disagreement adjustment is computed as:
+\begin{equation}
+D_m =
+\begin{cases}
+\alpha, & \text{if } \operatorname{Var}_m\!\left(P_m(y \mid \mathbf{x})\right) > \tau, \\
+1, & \text{otherwise},
+\end{cases}
+\label{eq:model_disagreement}
+\end{equation}
+where $\alpha < 1$ reduces confidence when predictive models disagree significantly.
+
+This decomposition enables AgroBot to explicitly interpret how statistical certainty, 
+domain suitability, data reliability, and model's prediction contribute to the 
+final decision confidence score.
+
+
+\subsection{Advisory Generation and Traceability}
+
+% An optional advisory module produces structured recommendations conditioned on model predictions, SHAP/LIME explanations, and retrieved agronomic evidence. Outputs must follow predefined structural constraints, including explicit confidence and risk reporting. If validation fails, a deterministic template response ensures consistency and safety.
+AgroBot also consists of an optional module that produces advisory based on the model predictions, XAI explanations, and re-ranking results. This module exploits the recommendation object generated after re-ranking. The recommendation object combines the model predictions with retrieval agronomic evidence, providing a structured input for advisory generation.
+
+Also, for reproducibility, the module archives each inference with the input vector $\mathbf{x}$, model probabilities $P_{\text{model}}(y \mid \mathbf{x})$, explanation vectors, retrieved document IDs, re-ranking and suitability scores $S(y)$, and the final adjusted confidence $\hat{P}(y \mid \mathbf{x}, \mathcal{K})$.
+
+% \subsection{Evaluation Framework}
+
+% \subsubsection{Predictive Modeling and Calibration.}
+% This module is evaluated using accuracy, macro-F1 score, precision, and the Expected Calibration Error (ECE) \cite{guo2017calibration}, which measures the similarity between predicted and observed accuracy.
+% \subsubsection{XAI Evaluation}
+% The XAI components SHAP and LIME are evaluated using deletion/insertion AUC metrics \cite{rise2018}. While their consistency is measured using top-$K$ Jaccard similarity. Also, their robustness to input variations is evaluated using feature overlap and rank correlation.
+% \subsubsection{Retrieval and Re-ranking Effectiveness}
+% The RAG component is evaluated using Recall\@$K$, MRR\@$K$, and nDCG\@$K$ ($K$=8). Also, the re-ranking performance is evaluated by measuring the ability of the retrieval layer to prioritize crops based on location-specific constraints.
+% \subsubsection{End-to-End Evaluation}
+% The entire framework is evaluated by recording success rates, fallback behavior, and confidence statistics of every prediction.
+
+
+\section{Results and Discussion}
+\subsection{Dataset Description}
+The data for the predictive modeling layer was obtained from the Kaggle \cite{kaggle_crop}. This dataset was built by augmenting datasets of rainfall, climate and fertilizer data available for India.
+The Table \ref{tab:crop_dataset} show the characteristics of the dataset. The sample instance of the following dataset is presented in Table \ref{tab:dataset_samples}. 
+
+\begin{table}[htbp]
+\caption{Crop Recommendation Dataset Summary}
+\centering
+\begin{tabular}{|l|p{6cm}|}
+\hline
+\textbf{Property} & \textbf{Value} \\
+\hline
+Instances & 2,200 \\
+\hline
+Input Features & 7 \\
+\hline
+Target Classes & 22 Crops \\
+\hline
+Input Variables &
+Nitrogen (N), Phosphorus (P), Potassium (K), 
+Temperature (T), Humidity (H), pH, Rainfall (RF) \\
+\hline
+\end{tabular}
+\label{tab:crop_dataset}
+\end{table}
+
+\begin{table}[htbp]
+\caption{SAMPLE INSTANCES OF CROP RECOMMENDATION DATASET }
+\begin{center}
+\begin{tabular}{|l|c|c|c|c|c|c|c|}
+\hline
+\textbf{Crop} & \textbf{N} & \textbf{P} & \textbf{K} & \textbf{T} & \textbf{H} & \textbf{pH} & \textbf{RF} \\
+\hline
+Rice & 90 & 42 & 43 & 20.88 & 82.00 & 6.50 & 202.94 \\
+\hline
+Maize & 71 & 54 & 16 & 22.61 & 63.69 & 5.75 & 87.76 \\
+\hline
+Chickpea & 40 & 72 & 77 & 17.02 & 16.99 & 5.83 & 77.20 \\
+\hline
+Kidney Beans & 2 & 67 & 22 & 27.48 & 80.49 & 5.57 & 49.59 \\
+\hline
+Pigeon Peas & 10 & 40 & 20 & 27.44 & 82.70 & 6.51 & 177.77 \\
+\hline
+\end{tabular}
+\label{tab:dataset_samples}
+\end{center}
+\end{table}
+The data for the decision orchestration layer was developed from ICAR, OGD, and Vikaspedia \cite{icar_official, ogd_india,vikaspedia}. The Table \ref{tab:rag_corpus} shows the characteristics of the dataset. Originally, the data collected included a state–season summary table (108 records) and a district–crop–season table (19,425 records). These tables were further transformed into structured markdown documents. Each document corresponds to one agricultural record. Every retrieval document preserves explicit fields including STATE, DISTRICT, SEASON, CROP, SUITABILITY, and RISK.
+
+\begin{table}[htbp]
+\caption{Agronomic Retrieval Data Corpus Summary}
+\centering
+\begin{tabular}{|c|c|c|c|c|}
+\hline
+\textbf{Retrieval Documents} & \textbf{States} & \textbf{Districts} & \textbf{Crops} & \textbf{Seasons} \\
+\hline
+19,425 & 36 & 774 & 25 & 3 \\
+\hline
+\end{tabular}
+\label{tab:rag_corpus}
+\end{table}
+
+\subsection{Predictive Performance and Calibration}
+The performance of the three models is compared in terms of accuracy, macro-f1, precision, expected calibration error (ECE)\cite{guo2017calibration}.
+From the Table ~\ref{tab:predictive_results} it is evident that both the XGBoost and Random Forest achieved superior accuracy compared to logistic regression, while Logistic Regression obtained the lowest ECE among all the models, indicating better calibrated confidence. 
+\begin{table}[htbp]
+\caption{Predictive Performance and Calibration}
+\begin{center}
+\begin{tabular}{|l|c|c|c|c|}
+\hline
+\textbf{Model} & \textbf{Accuracy} & \textbf{Macro-F1} & \textbf{Precision} & \textbf{ECE} \\
+\hline
+Logistic Regression & 0.9409 & 0.9409 & 0.9416 & 0.0174 \\
+\hline
+Random Forest & 0.9682 & 0.9678 & 0.9691 & 0.0579 \\
+\hline
+XGBoost & 0.9682 & 0.9680 & 0.9685 & 0.0389 \\
+\hline
+\end{tabular}
+\label{tab:predictive_results}
+\end{center}
+\end{table}
+
+\subsection{Explainability Quality and Stability} 
+
+The performance of XAI components, SHAP and LIME is evaluated using deletion/insertion AUC metrics \cite{rise2018}, top-$K$ Jaccard similarity, feature overlap, and rank correlation.
+Table~\ref{tab:xai_results} indicates that both components achieve comparable deletion and insertion AUC scores, indicating meaningful feature attribution. The SHAP--LIME Jaccard similarity of 0.55 suggests moderate agreement, while the high stability overlap (0.9788) and rank correlation (0.9811) demonstrate consistent explanations under input variations.
+
+\begin{table}[h]
+\caption{XAI Quality Metrics}
+\begin{center}
+\begin{tabular}{|l|c|}
+\hline
+\textbf{Metric} & \textbf{Value} \\
+\hline
+SHAP deletion AUC & 0.1224 \\
+\hline
+SHAP insertion AUC & 0.6601 \\
+\hline
+LIME deletion AUC & 0.1367 \\
+\hline
+LIME insertion AUC & 0.6095 \\
+\hline
+SHAP--LIME Jaccard & 0.5500 \\
+\hline
+Stability overlap & 0.9788 \\
+\hline
+Stability rank correlation & 0.9811 \\
+\hline
+\end{tabular}
+\label{tab:xai_results}
+\end{center}
+\end{table}
+
+
+For qualitative analysis of feature-level contributions, SHAP and LIME explanations for a representative crop (Jute) are presented. Fig.~\ref{fig:shap_force_jute} and Fig.~\ref{fig:shap_waterfall_jute} show the SHAP force and waterfall plots, illustrating how the input features influence the predicted class. 
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.60\linewidth]{xai_diagrams/combined_force_curve.png}
+\caption{SHAP force plot for the Jute prediction.}
+\label{fig:shap_force_jute}
+\end{figure}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.58\linewidth]{xai_diagrams/combined_waterfall_curve.png}
+\caption{SHAP waterfall plot illustrating feature contributions for the Jute prediction.}
+\label{fig:shap_waterfall_jute}
+\end{figure} 
+
+The results indicate that Nitrogen (N) and Potassium (K) have the strongest influence on Logistic Regression, while for XGBoost Nitrogen (N), Potassium (K), and Humidity are most influential features. For Random Forest, all features show balanced contributions. Fig.~\ref{fig:lime_jute} shows the LIME explanation and Fig.~\ref{fig:feature_comparison} shows feature importance, both demonstrate a similar pattern and further demonstrating lower influence of Temperature and pH.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.60\linewidth]{xai_diagrams/combined_lime_curve.png}
+\caption{LIME local explanation for the Jute prediction.}
+\label{fig:lime_jute}
+\end{figure}
+
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.60\linewidth]{xai_diagrams/feature_comparision.png}
+\caption{Comparison of feature importance across different explainability methods.}
+\label{fig:feature_comparison}
+\end{figure}
+Fig.~\ref{fig:per_class_accuracy} shows the per-class accuracy distribution among all three models, demonstrating consistent explanations and robust predictive performance.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.90\linewidth]{xai_diagrams/per-class-accuracy.png}
+\caption{Per-class prediction accuracy of the proposed framework.}
+\label{fig:per_class_accuracy}
+\end{figure}
+
+\subsection{Sparse Retrieval and Re-ranker Evaluation}
+The performance of the four sparse retrievers is compared in terms of Recall@8, MRR@8, and nDCG@8 in Table~\ref{sparse-rag-results}. From the table, the TF-IDF retriever achieved the highest MRR@8 (0.9035) and nDCG@8 (0.8888) among all retrievers. The Ensemble-sparse retriever achieved the highest Recall@8 (0.7549), indicating better retrieval coverage while maintaining competitive ranking performance. 
+
+The performance of the re-ranker was evaluated by evaluating AgroBot on scenarios where the predicted crop was inconsistent with either the planting season or the geographic location. From Table~\ref{tab:rag_cases}, it is evident that in case of seasonal and geographic conflict the re-ranker either adjusts the confidence or recommends another crop but when the retrieved document supports the predicted crop it retains the crop while providing appropriate confidence calibration.
+
+\begin{table}[h]
+\caption{Sparse Retrieval Metrics ($K=8$)}
+\begin{center}
+\begin{tabular}{|l|c|c|c|}
+\hline
+\textbf{Retriever} & \textbf{Recall@8} & \textbf{MRR@8} & \textbf{nDCG@8} \\
+\hline
+TF-IDF & 0.7371 & 0.9035 & 0.8888 \\
+\hline
+Weighted-field-aware TF-IDF & 0.3446 & 0.3455 & 0.3412 \\
+\hline
+BM25 & 0.6638 & 0.6847 & 0.6812 \\
+\hline
+Ensemble-sparse & 0.7549 & 0.8969 & 0.8866 \\
+\hline
+\end{tabular}
+\label{sparse-rag-results}
+\end{center}
+\end{table}
+
+\begin{table}[htbp]
+\caption{Representative RAG Reranking Case Studies}
+\label{tab:rag_cases}
+\centering
+\begin{tabular}{|l|c|c|c|c|}
+\hline
+\textbf{Conflict} &
+\textbf{Initial} &
+\textbf{Confidence} &
+\textbf{RAG} &
+\textbf{Final} \\
+\textbf{Scenario}&
+\textbf{Crop}&
+\textbf{Before $\rightarrow$ After}&
+\textbf{Suitability}&
+\textbf{Crop}\\
+\hline
+
+Seasonal (Kharif) &
+Bajra &
+0.598 &
+0.782 &
+Pigeonpea \\
+\hline
+
+Seasonal (Rabi) &
+Lentil &
+0.598 &
+0.782 &
+Wheat \\
+\hline
+
+Seasonal (Rabi) &
+Lentil &
+0.598 &
+0.782 &
+Chickpea \\
+\hline
+
+Geographic &
+Maize &
+$0.916 \rightarrow 0.298$ &
+0.460 &
+Maize \\
+\hline
+
+None &
+Coffee &
+$0.861 \rightarrow 0.768$ &
+1.000 &
+Coffee \\
+\hline
+
+\end{tabular}
+\end{table}
+
+% \subsection{Robustness and Reproducibility}
+% LLM advisory evaluation shows high completion success but variable structural compliance. While conflict explanations are consistently generated, fallback activation remains frequent, indicating that validation safeguards play a central role in maintaining output reliability. Ablation analysis further reveals that removal of the calendar-based suitability term substantially increases mean final confidence, highlighting its role as a primary moderating factor. Disagreement and data-quality adjustments introduce smaller but measurable confidence shifts, while removal of validation mechanisms significantly increases unblocked invalid outputs, underscoring the importance of structured output verification. End-to-end evaluation confirms stable execution across predictive, retrieval, re-ranking, and advisory components, with all pipeline stages completing successfully and health checks returning valid responses, demonstrating operational robustness and reproducibility of the integrated two-stage framework.
+
+\subsection{Discussion}
+
+This study evaluated the proposed framework by analyzing the components of predictive modeling, as well as the effectiveness of integrated retrieval tools for crop recommendation. The results demonstrated that the AgroBot offers a robust approach for intelligent agricultural decision support. The combination of data-driven models with RAG and XAI systems provides both transparency and factual grounding, making the proposed framework suitable for real-world deployment. Among the evaluated models, Random Forest achieved the highest performance among all the models and by integrating XAI techniques such as SHAP and LIME helped AgroBot to identify the most influential features for growth of a particular crop. In the retrieval stage the re-ranking mechanism demonstrated the effect of seasonal and geographic conflicts on predicted crops. And by analyzing the retrieved documents AgroBot was able to identify how the re-ranker re-assign any particular crop and based on which, AgroBot was able to generate advisory for any particular corp or location.
+
+Future work aims to expand the scope of the proposed framework by increasing additional crops in the current dataset. This can be done by extending the current database with the region and climate-specific data. Future work will also focus on improving explainability of the current framework through hybrid methods and conducting user studies to assess interpretability and decision trust in real-world deployment.
+
+\section{Conclusion}
+
+This research presents AgroBot, a retrieval-augmented crop recommendation framework that integrates multi-model predictive learning, explainable artificial intelligence, and RAG based re-ranking within a unified decision support pipeline. The main focus of this paper is to assist and direct farmers to the best crops based on region, soil, and climatic conditions before planting. Our analysis shows that using XAI techniques along with predictive modeling provided insights on soil conditions required for growing a particular crop. The retrieval layer further refined the model predictions by giving us insights on how weather and climatic suitability play a role in generating the final decision. 
+
+This research will assist farmers, agronomist and policymakers in developing a clear picture of how to plant a specific crop, based on the region, weather conditions, soil, and water
+requirements. 
+\bibliographystyle{ieeetr}
+\bibliography{refrences}
+
+\end{document}
